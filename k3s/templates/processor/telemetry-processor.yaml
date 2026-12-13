@@ -1,0 +1,36 @@
+# Kerangka tugas: rancang dan lengkapi sebelum validasi/apply. Bukan solusi.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: telemetry-processor
+  namespace: smartbus
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: telemetry-processor
+  template:
+    metadata:
+      labels:
+        app: telemetry-processor
+    spec:
+      nodeSelector:
+        halte: mulyosari
+      containers:
+        - name: processor
+          image: smartbus-telemetry-processor:1.0.0
+          # Tentukan port 8100, environment termasuk ETA_URL dan ROUTES_FILE,
+          # probes, requests/limits, securityContext dan mount konfigurasi rute.
+      # Tambahkan volume ConfigMap routes-halte-a dan pengaturan keamanan Pod.
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: telemetry-processor
+  namespace: smartbus
+spec:
+  type: NodePort
+  selector:
+    app: telemetry-processor
+  # Susun ports untuk port 8100 dan NodePort 30083 sesuai kontrak.
+  ports: []

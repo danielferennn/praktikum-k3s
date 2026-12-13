@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: routes-halte-a
+  namespace: smartbus
+data:
+  # Disimpan per halte agar tiap kelompok dapat mengubah konfigurasinya sendiri.
+  routes.json: |
+    {
+      "route_id": "SBY-EAST",
+      "name": "Shuttle Surabaya Timur (data sintetis)",
+      "length_m": 5200.0,
+      "stops": [
+        { "stop_id": "halte-a", "name": "Halte A - Mulyosari", "distance_m": 1600.0 },
+        { "stop_id": "halte-b", "name": "Halte B - Keputih", "distance_m": 4100.0 }
+      ]
+    }

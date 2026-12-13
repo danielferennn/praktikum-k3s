@@ -1,0 +1,5 @@
+# Draf latihan; namespace sesi disiapkan oleh instruktur.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: null

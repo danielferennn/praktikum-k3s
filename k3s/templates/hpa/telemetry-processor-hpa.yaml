@@ -1,0 +1,15 @@
+# Kerangka tugas: isi target, batas replika dan metrik sesuai spesifikasi modul.
+# YAML ini sengaja belum valid sebagai objek HPA Kubernetes; jangan terapkan.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: telemetry-processor
+  namespace: smartbus
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: null
+  minReplicas: null
+  maxReplicas: null
+  metrics: []

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Bus Stop - Dasbor Penumpang</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+         background:var(--bg); color:var(--text); }
+  header { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; margin-bottom:20px; }
+  h1 { font-size:1.4rem; margin:0; }
+  .meta { font-size:.8rem; color:var(--muted); }
+  .badge { padding:4px 10px; border-radius:999px; font-size:.75rem; font-weight:600; }
+  .live { background:rgba(34,197,94,.15); color:var(--ok); }
+  .stale { background:rgba(239,68,68,.15); color:var(--err); }
+  .card { background:var(--card); border-radius:12px; padding:18px; margin-bottom:16px; }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; }
+  th, td { text-align:left; padding:10px 8px; border-bottom:1px solid #334155; }
+  th { color:var(--muted); font-weight:600; font-size:.75rem; text-transform:uppercase; letter-spacing:.04em; }
+  tr:last-child td { border-bottom:none; }
+  .eta { font-size:1.1rem; font-weight:700; }
+  .muted { color:var(--muted); }
+  .empty { color:var(--muted); padding:12px 0; }
+  @media (max-width:600px) { th:nth-child(3), td:nth-child(3) { display:none; } body { padding:14px; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="stop-name">Memuat...</h1>
+    <div class="meta">Rute <span id="route">-</span> · versi <span id="version">-</span> · node <span id="node">-</span></div>
+  </div>
+  <span id="badge" class="badge stale">menghubungkan</span>
+</header>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr><th>Bus</th><th>ETA</th><th>Status</th><th>Sisa jarak</th><th>Pembaruan</th></tr>
+    </thead>
+    <tbody id="arrivals">
+      <tr><td colspan="5" class="empty">Belum ada bus menuju halte ini.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card" id="excluded-card" hidden>
+  <div class="meta" style="margin-bottom:8px">Tidak ditampilkan sebagai kedatangan</div>
+  <ul id="excluded" style="margin:0; padding-left:18px; font-size:.85rem; color:var(--muted)"></ul>
+</div>
+
+<script>
+const STATE_LABEL = {
+  approaching: "mendekat", arriving: "tiba", at_stop: "di halte",
+  stopped: "berhenti", passed: "terlewat", stale: "kedaluwarsa",
+};
+
+function formatEta(seconds) {
+  if (seconds === null || seconds === undefined) return "-";
+  if (seconds < 60) return `${Math.round(seconds)} dtk`;
+  return `${Math.round(seconds / 60)} mnt`;
+}
+
+function formatAge(ms) {
+  if (ms < 1000) return "baru saja";
+  return `${Math.round(ms / 1000)} dtk lalu`;
+}
+
+function cell(text, className) {
+  const td = document.createElement("td");
+  td.textContent = text;
+  if (className) td.className = className;
+  return td;
+}
+
+async function refresh() {
+  const badge = document.getElementById("badge");
+  try {
+    const response = await fetch("/eta", { cache: "no-store" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+
+    document.getElementById("stop-name").textContent = data.stop_name;
+    document.getElementById("route").textContent = data.stop_id;
+    document.getElementById("version").textContent = data.version;
+    document.getElementById("node").textContent = data.node;
+
+    const body = document.getElementById("arrivals");
+    body.replaceChildren();
+    if (data.arrivals.length === 0) {
+      const row = document.createElement("tr");
+      const td = cell("Belum ada bus menuju halte ini.", "empty");
+      td.colSpan = 5;
+      row.appendChild(td);
+      body.appendChild(row);
+    }
+    for (const item of data.arrivals) {
+      const row = document.createElement("tr");
+      row.appendChild(cell(item.bus_id));
+      row.appendChild(cell(formatEta(item.eta_seconds), "eta"));
+      row.appendChild(cell(STATE_LABEL[item.state] || item.state));
+      row.appendChild(cell(`${Math.round(item.remaining_m)} m`, "muted"));
+      row.appendChild(cell(formatAge(item.age_ms), "muted"));
+      body.appendChild(row);
+    }
+
+    const excludedCard = document.getElementById("excluded-card");
+    const list = document.getElementById("excluded");
+    list.replaceChildren();
+    excludedCard.hidden = data.excluded.length === 0;
+    for (const item of data.excluded) {
+      const li = document.createElement("li");
+      li.textContent = `${item.bus_id}: ${STATE_LABEL[item.state] || item.state} — ${item.note || ""}`;
+      list.appendChild(li);
+    }
+
+    const anyStale = data.arrivals.length === 0 && data.excluded.some((item) => item.state === "stale");
+    badge.textContent = anyStale ? "data kedaluwarsa" : "langsung";
+    badge.className = `badge ${anyStale ? "stale" : "live"}`;
+  } catch (error) {
+    badge.textContent = "layanan tidak tersedia";
+    badge.className = "badge stale";
+  }
+}
+
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

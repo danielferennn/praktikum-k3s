@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: null
+  namespace: smartbus
+data:
+  routes.json: null
