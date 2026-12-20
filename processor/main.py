@@ -18,7 +18,7 @@ from starlette.responses import Response
 
 from edge.eta import classify_stop_relevance
 
-DEFAULT_ETA_URL = "http://eta-halte-a.smartbus.svc.cluster.local:8101"
+DEFAULT_ETA_URL = "http://eta-halte-a:8101"
 DEFAULT_ROUTES_FILE = "simulator/routes.json"
 DEFAULT_TIMEOUT_S = 2.0
 MAX_TIMEOUT_S = 10.0

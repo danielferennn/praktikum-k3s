@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import socket
 import threading
@@ -60,6 +61,7 @@ class Settings:
     stop_name: str
     stop_distance_m: float
     route_id: str
+    route_length_m: float
     version: str
     node: str
     stale_after_s: float
@@ -77,12 +79,17 @@ def load_settings(routes_file: str | None = None) -> Settings:
     stop = next((item for item in route["stops"] if item["stop_id"] == stop_id), None)
     if stop is None:
         raise ValueError(f"halte '{stop_id}' tidak ada pada {path}")
+    route_length_m = float(route["length_m"])
+    stop_distance_m = float(stop["distance_m"])
+    if not math.isfinite(route_length_m) or route_length_m <= 0 or not 0 <= stop_distance_m <= route_length_m:
+        raise ValueError(f"panjang rute atau posisi halte tidak valid: {path}")
 
     return Settings(
         stop_id=stop_id,
         stop_name=stop["name"],
-        stop_distance_m=float(stop["distance_m"]),
+        stop_distance_m=stop_distance_m,
         route_id=route["route_id"],
+        route_length_m=route_length_m,
         route_stops=tuple(
             (item["stop_id"], item["name"], float(item["distance_m"]))
             for item in sorted(route["stops"], key=lambda stop: float(stop["distance_m"]))
@@ -280,6 +287,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def ingest(
         telemetry: Telemetry, response: Response, request: Request
     ) -> TelemetryAck:
+        if telemetry.route_id == cfg.route_id and not 0 <= telemetry.progress_m <= cfg.route_length_m:
+            request.state.telemetry_failure_category = "route_or_timestamp_validation_failures"
+            raise HTTPException(
+                status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
+                detail={
+                    "code": "invalid_route_progress",
+                    "message": "progress_m tidak boleh melebihi panjang rute",
+                },
+            )
         status, detail = store.ingest(telemetry.model_dump())
         if status in ("route_mismatch", "future_timestamp"):
             request.state.telemetry_failure_category = (

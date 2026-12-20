@@ -1,8 +1,8 @@
+# Ganti PORT_ETA_ALOKASI dengan angka dari lembar alokasi sebelum validasi.
 apiVersion: v1
 kind: Service
 metadata:
   name: eta-halte-a
-  namespace: smartbus
 spec:
   type: NodePort
   selector:
@@ -10,4 +10,4 @@ spec:
   ports:
     - port: 8101
       targetPort: 8101
-      nodePort: 30081
+      nodePort: PORT_ETA_ALOKASI

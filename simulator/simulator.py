@@ -248,8 +248,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--routes", default="simulator/routes.json", help="Berkas konfigurasi rute.")
     parser.add_argument(
         "--endpoints",
-        default="http://127.0.0.1:8101/telemetry,http://127.0.0.1:8102/telemetry",
-        help="Daftar URL /telemetry, dipisah koma.",
+        default="http://127.0.0.1:8101/telemetry",
+        help="URL /telemetry; pisahkan dengan koma jika memakai beberapa tujuan.",
     )
     parser.add_argument("--buses", type=int, default=2)
     parser.add_argument("--seed", type=int, default=42)

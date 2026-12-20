@@ -1,8 +1,8 @@
+# Latihan tambahan. Bagian B Modul 10 memakai salinan dari k3s/eta/.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: eta-halte-a
-  namespace: smartbus
   labels:
     app: eta-halte-a
 spec:
@@ -14,10 +14,12 @@ spec:
     metadata:
       labels:
         app: eta-halte-a
-        halte: mulyosari
+        halte: LABEL_HALTE_ALOKASI
     spec:
+      automountServiceAccountToken: false
       nodeSelector:
-        halte: null
+        halte: LABEL_HALTE_ALOKASI
+        kubernetes.io/arch: arm64
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -28,10 +30,12 @@ spec:
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: edge
-          image: smartbus-edge:1.0.0
-          imagePullPolicy: IfNotPresent
+          image: REFERENSI_ETA_TERVERIFIKASI
+          imagePullPolicy: Never
           ports:
             - containerPort: 8101
           env:
@@ -69,6 +73,8 @@ spec:
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
           volumeMounts:
             - name: routes
               mountPath: /config
